@@ -1,0 +1,149 @@
+<div class="dashboard-container">
+  <header class="dashboard-header">
+    <div class="brand">
+      <h1>Crypto<span class="brand-accent">.</span>terminal</h1>
+      <span class="live-badge">
+        <span class="pulse-dot"></span>
+        LIVE
+      </span>
+    </div>
+
+    <div class="controls">
+      <div class="select-wrap">
+        <select [(ngModel)]="selectedSymbol" (change)="onSymbolChange()" class="symbol-select">
+          <option value="BTCUSDT">BTC/USDT</option>
+          <option value="ETHUSDT">ETH/USDT</option>
+          <option value="ADAUSDT">ADA/USDT</option>
+          <option value="XRPUSDT">XRP/USDT</option>
+          <option value="DOTUSDT">DOT/USDT</option>
+          <option value="LINKUSDT">LINK/USDT</option>
+        </select>
+      </div>
+
+      <button
+        (click)="toggleAutoRefresh()"
+        [class.active]="isAutoRefresh()"
+        class="refresh-btn">
+        {{ isAutoRefresh() ? 'Pause' : 'Auto' }}
+      </button>
+
+      <button (click)="fetchData()" class="manual-refresh-btn">Rafraîchir</button>
+    </div>
+  </header>
+
+  <div class="dashboard-content">
+
+    <!-- Loading State -->
+    @if (loading()) {
+      <div class="loading-container">
+        <div class="spinner"></div>
+        <p>Chargement des données crypto...</p>
+      </div>
+    }
+
+    <!-- Error State -->
+    @if (error() && !loading()) {
+      <div class="error-container">
+        <div class="error-icon">!</div>
+        <h3>Erreur de connexion</h3>
+        <p>{{ error() }}</p>
+        <button (click)="loadInitialData()" class="retry-btn">Réessayer</button>
+      </div>
+    }
+
+    <!-- GRAPHIQUE AVEC HISTORIQUE -->
+    @if (hasChartData()) {
+      <div class="chart-section">
+        <div class="chart-header">
+          <h3>Graphique de Prix <span class="chart-header-sub">14 jours + temps réel</span></h3>
+          <span class="chart-info">{{ getHistoryStatus() }}</span>
+        </div>
+
+        <app-price-chart
+          [closeSeriesData]="closeHistory()"
+          [openSeriesData]="openHistory()"
+          [sma10SeriesData]="sma10History()"
+          [sma30SeriesData]="sma30History()">
+        </app-price-chart>
+      </div>
+    }
+
+    <!-- Data Display -->
+    @let data = cryptoData();
+    @if (data && !loading()) {
+      <div class="data-container">
+        <!-- Main Stats Card -->
+        <div class="stats-card main-card">
+          <div class="card-header">
+            <h2>{{ data.symbol }}</h2>
+            <span class="timestamp">{{ formatDate(data.timestamp) }}</span>
+          </div>
+
+          <div class="price-section">
+            <div class="current-price">
+              <span class="label">Prix Actuel</span>
+              <span class="value mono">${{ data.close | number:'1.2-8' }}</span>
+            </div>
+
+            <div class="price-change" [ngClass]="getPriceChangeClass()">
+              <span class="change-icon">{{ data.price_change_24h > 0 ? '▲' : '▼' }}</span>
+              <span class="change-value mono">
+                {{ data.price_change_24h > 0 ? '+' : '' }}{{ data.price_change_24h | number:'1.2-2' }}%
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- OHLC Card -->
+        <div class="stats-card">
+          <h3>OHLC</h3>
+          <div class="ohlc-grid">
+            <div class="ohlc-item">
+              <span class="label">Open</span>
+              <span class="value mono">${{ data.open | number:'1.2-8' }}</span>
+            </div>
+            <div class="ohlc-item">
+              <span class="label">Close</span>
+              <span class="value mono">${{ data.close | number:'1.2-8' }}</span>
+            </div>
+            <div class="ohlc-item">
+              <span class="label">Variation</span>
+              <span class="value mono" [ngClass]="getVariationClass()">
+                {{ ((data.close - data.open) / data.open * 100) | number:'1.2-2' }}%
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- RSI Card -->
+        <div class="stats-card">
+          <h3>RSI Indicator</h3>
+          <div class="rsi-container">
+            <div class="rsi-value mono" [ngClass]="getRSIClass()">
+              {{ data.rsi | number:'1.2-2' }}
+            </div>
+            <div class="rsi-bar">
+              <div class="rsi-progress" [style.width.%]="data.rsi"></div>
+              <div class="rsi-markers">
+                <span class="marker oversold">30</span>
+                <span class="marker neutral">50</span>
+                <span class="marker overbought">70</span>
+              </div>
+            </div>
+            <div class="rsi-status">
+              <span [ngClass]="getRSIClass()">{{ getRSIStatus() }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Volume Card -->
+        <div class="stats-card">
+          <h3>Volume 24h</h3>
+          <div class="volume-display">
+            <span class="volume-value mono">${{ formatVolume(data.volume_24h) }}</span>
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+</div>
